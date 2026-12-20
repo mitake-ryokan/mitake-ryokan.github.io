@@ -114,6 +114,7 @@
   .baths li.free .st { color: #3F7F5B; font-weight: 700; }
   .baths li.unknown .lamp { background: none; box-shadow: inset 0 0 0 2px #B4C0BB; }
   .fuda .baths { margin: 10px 0 0; padding: 0; max-width: none; }
+  .baths .caution { font-size: .72rem; line-height: 1.5; color: var(--ai-soft); margin-top: 4px; padding-top: 6px; border-top: 1px dashed var(--yu); }
 
   .msg { display: flex; gap: 8px; align-items: flex-end; max-width: 92%; }
   .msg .bubble { padding: 10px 14px; border-radius: 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -438,6 +439,9 @@ function bathsPanel(withTitle) {
              : r.busy ? (ja ? "使用中" : "In use") : (ja ? "空いてます" : "Available");
     return `<li class="${cls}"><span class="lamp" aria-hidden="true"></span><span class="name">${ja ? r.ja : r.en}</span><span class="st">${st}</span></li>`;
   }).join("")));
+  box.appendChild(el("p", "caution", ja
+    ? "通信の具合で、表示がずれることがあります。<br>入れ違いになったら、ごめんなさい。"
+    : "The display may lag due to the connection. Sorry if you just miss each other."));
   return box;
 }
 function renderBathsHome() { const h = $("bathsHome"); if (h) { h.innerHTML = ""; h.appendChild(bathsPanel(true)); } }
