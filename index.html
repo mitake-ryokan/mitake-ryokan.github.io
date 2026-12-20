@@ -84,6 +84,25 @@
     .chat-wrap { padding: 10px 16px 8px; max-width: 900px; width: 100%; margin: 0 auto; }
     footer { font-size: .72rem; padding: 4px 0 8px; }
   }
+
+  /* ===== 貸切風呂のいま（SwitchBotのロビーランプを中継サーバー経由で読む） ===== */
+  .baths {
+    flex: 0 0 auto; display: none; align-items: center; justify-content: center;
+    flex-wrap: wrap; gap: 4px 12px;
+    margin: 0 6px 5px; padding: 5px 10px;
+    background: #fff; border: 1px solid #e8d9b8; border-radius: 10px;
+    font-size: clamp(.66rem, 3.1vw, .8rem); line-height: 1.3;
+  }
+  .baths.on { display: flex; }
+  .baths .ttl { color: #8a7358; font-weight: 700; }
+  .baths .room { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .baths .dot { width: .7em; height: .7em; border-radius: 50%; background: #cfc8bb; }
+  .baths .busy .dot { background: #F2C14E; box-shadow: 0 0 0 3px rgba(242,193,78,.25); }
+  .baths .busy b { color: #4a3728; }
+  .baths .free b { color: #3f7d4e; }
+  .baths .unk b { color: #a89a80; font-weight: 400; }
+  .baths .time { color: #a89a80; font-size: .9em; }
+  @media (min-width: 720px) { .baths { max-width: 868px; width: calc(100% - 32px); margin: 0 auto 2px; } }
 </style>
 </head>
 <body>
@@ -100,11 +119,38 @@
   </div>
 </header>
 
+<div class="baths" id="baths" aria-live="polite"></div>
 <div class="chat-wrap">
   <iframe src="https://udify.app/chatbot/bvFGYCLLQLqURrWp" allow="microphone" title="AIみるくちゃんチャット"></iframe>
 </div>
 
 <footer>温泉旅館みたけ ☎ 0460-84-8344｜箱根・仙石原</footer>
 
+<script>
+// 貸切風呂の空き表示。読めないときは札ごと隠す（Difyのチャットには影響しない）
+(() => {
+  const URL_ = "https://aimilk-worker.aimilk-worker.workers.dev/baths";
+  const el = document.getElementById("baths");
+  const names = { indoor: "内風呂", outdoor: "露天風呂" };
+  const label = (b) => b === true ? ["busy", "使用中"] : b === false ? ["free", "空いてます"] : ["unk", "確認中"];
+  async function load() {
+    try {
+      const res = await fetch(URL_, { cache: "no-store" });
+      const data = await res.json();
+      if (data.rooms.every((r) => r.busy === null)) { el.classList.remove("on"); return; }
+      const t = new Date(data.checkedAt);
+      const hm = t.getHours() + ":" + String(t.getMinutes()).padStart(2, "0");
+      el.innerHTML = '<span class="ttl">貸切風呂のいま</span>' +
+        data.rooms.map((r) => { const [c, s] = label(r.busy);
+          return `<span class="room ${c}"><span class="dot"></span>${names[r.id] || r.id} <b>${s}</b></span>`; }).join("") +
+        `<span class="time">${hm} 時点</span>`;
+      el.classList.add("on");
+    } catch { el.classList.remove("on"); }
+  }
+  load();
+  setInterval(() => { if (document.visibilityState === "visible") load(); }, 60000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") load(); });
+})();
+</script>
 </body>
 </html>
