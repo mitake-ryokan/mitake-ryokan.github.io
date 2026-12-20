@@ -3,154 +3,500 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#E9EFEC">
 <title>AIみるくちゃん｜温泉旅館みたけ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
 <style>
+  /* ===== 色と文字の決まりごと =====
+     にごり湯（乳白の青み）を土台に、みるくの着物の朱を差し色に。 */
+  :root {
+    --yu:      #E9EFEC;  /* にごり湯：画面の土台 */
+    --yu-deep: #D5E0DB;  /* 湯の影：区切り・入力欄の縁 */
+    --ai:      #24324A;  /* 藍：文字 */
+    --ai-soft: #5B6B80;  /* 藍の薄め：補足の文字 */
+    --shu:     #C23A22;  /* 朱：みるくの着物。みるくに関わる所だけ */
+    --susuki:  #A8873F;  /* すすき：小さな飾り */
+    --shiro:   #FFFFFF;
+    --round:   "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "BIZ UDGothic", sans-serif;
+    --hand:    "Klee One", "Zen Maru Gothic", serif;
+  }
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  html { height: 100%; }
+  html, body { height: 100%; }
   body {
-    font-family: "Hiragino Maru Gothic ProN", "BIZ UDGothic", "Yu Gothic", sans-serif;
-    background: #fffaf0; color: #4a3728;
-    /* position:fixed + inset:0 なら、LINE内ブラウザでも確実に画面ぴったりになる */
-    position: fixed; inset: 0;
+    font-family: var(--round); font-weight: 500;
+    background: var(--yu); color: var(--ai);
+    font-size: 16px; line-height: 1.7;
+    position: fixed; inset: 0; /* LINE内ブラウザでも画面ぴったり */
     display: flex; flex-direction: column; overflow: hidden;
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+  :focus-visible { outline: 3px solid var(--susuki); outline-offset: 2px; border-radius: 6px; }
+
+  /* ===== 上の帯 ===== */
+  .bar {
+    flex: 0 0 auto; display: flex; align-items: center; gap: 10px;
+    padding: 8px 12px; max-width: 720px; width: 100%; margin: 0 auto;
+  }
+  .bar .who { flex: 1 1 auto; min-width: 0; }
+  .bar .name { font-family: var(--hand); font-size: 1.1rem; line-height: 1.2; }
+  .bar .state { font-size: .75rem; color: var(--ai-soft); display: flex; align-items: center; gap: 5px; }
+  .bar .state::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #4E9A6B; }
+  body.thinking .bar .state::before { background: var(--susuki); animation: pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  .bar .tool {
+    flex: 0 0 auto; height: 38px; padding: 0 12px; border-radius: 19px;
+    background: var(--shiro); font-size: .82rem; display: flex; align-items: center; gap: 5px;
+    box-shadow: inset 0 0 0 1px var(--yu-deep);
+  }
+  .bar .tool svg { width: 16px; height: 16px; }
+  .bar a.tool { color: var(--ai); text-decoration: none; }
+  .bar .name, .bar .state { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 440px) { /* スマホ幅：ボタンはアイコンだけ */
+    .bar .tool { width: 38px; padding: 0; justify-content: center; }
+    .bar .tool span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .bar .tool svg { width: 18px; height: 18px; }
   }
 
-  /* ===== ヘッダー：狭い画面では「猫＋文字」を横並びにして高さを節約 ===== */
-  header {
-    flex: 0 0 auto;
-    display: flex; align-items: center; gap: 10px;
-    padding: 6px 10px 5px;
-  }
-  .milk-stage {
-    position: relative; flex: 0 0 auto;
-    width: 58px; height: 72px;
-    animation: breathe 4s ease-in-out infinite; transform-origin: center bottom;
-  }
-  .milk-stage img { position: absolute; inset: 0; width: 100%; height: 100%; }
-  @keyframes breathe { 0%,100%{transform:scale(1,1);} 50%{transform:scale(1.012,0.988);} }
-  .tail { z-index: 1; transform-origin: 88.2% 90.5%; animation: sway 3.2s ease-in-out infinite; }
-  @keyframes sway { 0%,100%{transform:rotate(0deg);} 50%{transform:rotate(-9deg);} }
-  .body-open { z-index: 2; }
-  .body-closed { z-index: 3; opacity: 0; animation: blink 5s infinite; }
-  @keyframes blink { 0%,91.9%,96.1%,100%{opacity:0;} 92%,96%{opacity:1;} }
+  /* ===== みるく本人（表情が変わる） ===== */
+  .milk { position: relative; flex: 0 0 auto; }
+  .milk img { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .milk .tail { transform-origin: 88.2% 90.5%; animation: sway 3.2s ease-in-out infinite; }
+  .milk .closed { opacity: 0; animation: blink 5s infinite; }
+  body.thinking .milk .tail { animation-duration: 1.2s; }
+  /* 表情：普段の顔の上に重ね、気持ちに合わせて出し入れする */
+  .milk .mood { opacity: 0; transition: opacity .25s; }
+  body[data-mood="think"] .milk .mood.think,
+  body[data-mood="smile"] .milk .mood.smile,
+  body[data-mood="sorry"] .milk .mood.sorry { opacity: 1; }
+  body[data-mood="think"] .milk .base, body[data-mood="smile"] .milk .base, body[data-mood="sorry"] .milk .base,
+  body[data-mood] .milk .closed { opacity: 0; animation: none; }
+  @keyframes sway { 50% { transform: rotate(-9deg); } }
+  @keyframes blink { 0%,91.9%,96.1%,100% { opacity: 0; } 92%,96% { opacity: 1; } }
+  .bar .milk { width: 40px; height: 50px; }
 
-  .head-text { min-width: 0; flex: 1 1 auto; }
-  h1 {
-    font-size: clamp(.82rem, 4.4vw, 1.18rem);
-    line-height: 1.25; letter-spacing: .01em; font-weight: 700;
+  /* ===== 会話の流れ ===== */
+  .log {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+    padding: 4px 12px 16px;
   }
-  .sub {
-    font-size: clamp(.58rem, 2.7vw, .72rem);
-    color: #8a7358; margin-top: 2px; line-height: 1.35;
-  }
-  .sub .lang { white-space: nowrap; }
+  .log-inner { max-width: 720px; min-height: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  .welcome { margin-block: auto; }
 
-  /* ===== チャット：残りの高さを全部使う ===== */
-  .chat-wrap { flex: 1 1 auto; min-height: 0; display: flex; padding: 0 6px 4px; }
-  .chat-wrap iframe {
-    flex: 1 1 auto; width: 100%; height: 100%; min-height: 0;
-    border: 2px solid #c9a86a; border-radius: 12px; background: #fff; display: block;
+  /* はじめの画面：みるくが座って迎える */
+  .welcome { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 18px 8px 4px; }
+  .welcome .milk { width: 132px; height: 163px; }
+  .welcome .milk::after { /* 湯気のような足元の影 */
+    content: ""; position: absolute; left: 10%; right: 10%; bottom: -6px; height: 14px;
+    border-radius: 50%; background: var(--yu-deep); z-index: -1;
   }
+  .welcome h1 { font-family: var(--hand); font-weight: 600; font-size: 1.6rem; line-height: 1.4; margin-top: 18px; }
+  .welcome p { color: var(--ai-soft); font-size: .9rem; margin-top: 6px; }
+  .welcome h1, .welcome p { text-wrap: balance; }
 
-  footer {
-    flex: 0 0 auto; text-align: center;
-    font-size: clamp(.55rem, 2.4vw, .68rem); color: #a89a80;
-    padding: 3px 0 4px; line-height: 1.3;
-  }
-
-  /* 画面が低いとき：さらに詰める */
-  @media (max-height: 680px) {
-    .milk-stage { width: 46px; height: 57px; }
-    header { padding: 4px 8px 3px; gap: 8px; }
-    .sub { font-size: .58rem; }
-  }
-  /* 極端に低いとき：説明文を隠してチャットを最優先 */
-  @media (max-height: 560px) {
-    .sub { display: none; }
-    .milk-stage { width: 38px; height: 47px; }
-    footer { display: none; }
-  }
-
-  /* ===== 広い画面：元の縦並びレイアウトに戻す ===== */
-  @media (min-width: 720px) {
-    header {
-      flex-direction: column; text-align: center; gap: 0;
-      padding: 10px 12px 6px;
-    }
-    .milk-stage { width: 120px; height: 149px; }
-    h1 { font-size: 1.3rem; margin-top: 6px; letter-spacing: .04em; }
-    .sub { font-size: .8rem; margin-top: 4px; }
-    .chat-wrap { padding: 10px 16px 8px; max-width: 900px; width: 100%; margin: 0 auto; }
-    footer { font-size: .72rem; padding: 4px 0 8px; }
-  }
-
-  /* ===== 貸切風呂のいま（SwitchBotのロビーランプを中継サーバー経由で読む） ===== */
+  /* ===== 貸切風呂のいま：ロビーのランプと同じ「灯る＝使用中」 ===== */
   .baths {
-    flex: 0 0 auto; display: none; align-items: center; justify-content: center;
-    flex-wrap: wrap; gap: 4px 12px;
-    margin: 0 6px 5px; padding: 5px 10px;
-    background: #fff; border: 1px solid #e8d9b8; border-radius: 10px;
-    font-size: clamp(.66rem, 3.1vw, .8rem); line-height: 1.3;
+    margin-top: 22px; width: 100%; max-width: 340px; background: var(--shiro);
+    border-radius: 14px; padding: 12px 16px; text-align: left;
   }
-  .baths.on { display: flex; }
-  .baths .ttl { color: #8a7358; font-weight: 700; }
-  .baths .room { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
-  .baths .dot { width: .7em; height: .7em; border-radius: 50%; background: #cfc8bb; }
-  .baths .busy .dot { background: #F2C14E; box-shadow: 0 0 0 3px rgba(242,193,78,.25); }
-  .baths .busy b { color: #4a3728; }
-  .baths .free b { color: #3f7d4e; }
-  .baths .unk b { color: #a89a80; font-weight: 400; }
-  .baths .time { color: #a89a80; font-size: .9em; }
-  @media (min-width: 720px) { .baths { max-width: 868px; width: calc(100% - 32px); margin: 0 auto 2px; } }
+  .baths h2 { font-family: var(--hand); font-weight: 600; font-size: .95rem; display: flex; justify-content: space-between; align-items: baseline; }
+  .baths h2 small { font-family: var(--round); font-weight: 500; font-size: .7rem; color: var(--ai-soft); }
+  .baths ul { list-style: none; margin-top: 6px; }
+  .baths li { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--yu); }
+  .baths li:first-child { border-top: 0; }
+  .baths .name { flex: 1 1 auto; }
+  .baths .st { font-size: .88rem; color: var(--ai-soft); }
+  .lamp { width: 14px; height: 14px; border-radius: 50%; flex: 0 0 auto; background: #C9D3CF; box-shadow: inset 0 0 0 1px #B4C0BB; }
+  .baths li.busy .lamp { background: #F2C14E; box-shadow: 0 0 0 4px rgba(242,193,78,.25), 0 0 12px 2px rgba(242,193,78,.7); }
+  .baths li.busy .st { color: var(--ai); font-weight: 700; }
+  .baths li.free .st { color: #3F7F5B; font-weight: 700; }
+  .baths li.unknown .lamp { background: none; box-shadow: inset 0 0 0 2px #B4C0BB; }
+  .fuda .baths { margin: 10px 0 0; padding: 0; max-width: none; }
+
+  .msg { display: flex; gap: 8px; align-items: flex-end; max-width: 92%; }
+  .msg .bubble { padding: 10px 14px; border-radius: 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .msg.milk-says .bubble { background: var(--shiro); border-bottom-left-radius: 4px; }
+  .msg.milk-says .face { width: 28px; height: 28px; border-radius: 50%; flex: 0 0 auto; overflow: hidden; background: var(--shiro); }
+  .msg.milk-says .face img { width: 100%; transform: scale(1.5) translateY(14%); }
+  .msg.guest { align-self: flex-end; }
+  .msg.guest .bubble { background: var(--ai); color: var(--shiro); border-bottom-right-radius: 4px; }
+  .typing { display: inline-flex; gap: 4px; padding: 4px 2px; }
+  .typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--ai-soft); animation: hop 1s infinite; }
+  .typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
+  @keyframes hop { 30% { transform: translateY(-4px); opacity: .5; } }
+
+  /* ===== 答えに添える「札」：情報を一目で ===== */
+  .fuda {
+    margin: 8px 0 2px 36px; background: var(--shiro); border-radius: 14px;
+    padding: 14px 16px; max-width: 420px; border-left: 4px solid var(--shu);
+    animation: open .35s ease-out;
+  }
+  @keyframes open { from { opacity: 0; transform: translateY(6px); } }
+  .fuda h2 { font-family: var(--hand); font-weight: 600; font-size: 1.05rem; margin-bottom: 8px; }
+  .fuda dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: .92rem; }
+  .fuda dt { color: var(--ai-soft); }
+  .fuda .note { font-size: .8rem; color: var(--ai-soft); margin-top: 8px; }
+
+  /* 24時間の帯：清掃の2時間だけ空く */
+  .clock { margin: 4px 0 10px; }
+  .clock .track { position: relative; height: 16px; border-radius: 8px; background: #8FB3A6; overflow: hidden; }
+  .clock .gap {
+    position: absolute; top: 0; bottom: 0; left: calc(9 / 24 * 100%); width: calc(2 / 24 * 100%);
+    background: repeating-linear-gradient(45deg, var(--yu-deep) 0 4px, var(--shiro) 4px 8px);
+  }
+  .clock .now { position: absolute; top: -3px; bottom: -3px; width: 3px; border-radius: 2px; background: var(--shu); }
+  .clock .ticks { display: flex; justify-content: space-between; font-size: .7rem; color: var(--ai-soft); margin-top: 3px; }
+
+  .fuda .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .fuda .actions a, .fuda .actions button {
+    display: inline-flex; align-items: center; height: 38px; padding: 0 14px; border-radius: 19px;
+    background: var(--yu); color: var(--ai); text-decoration: none; font-size: .88rem;
+  }
+  .fuda .actions .call { background: var(--shu); color: var(--shiro); }
+
+  /* ボドゲ相談：条件を選ぶ */
+  .pick { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+  .pick button { height: 34px; padding: 0 12px; border-radius: 17px; background: var(--yu); font-size: .85rem; }
+  .pick button[aria-pressed="true"] { background: var(--ai); color: var(--shiro); }
+  .games { list-style: none; display: grid; gap: 8px; }
+  .games li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 8px 0; border-top: 1px solid var(--yu-deep); }
+  .games li:first-child { border-top: 0; }
+  .games b { font-weight: 700; }
+  .games span { font-size: .78rem; color: var(--ai-soft); }
+  .games small { grid-column: 1 / -1; font-size: .82rem; color: var(--ai-soft); }
+
+  /* ===== 下：質問の候補と入力欄 ===== */
+  .dock {
+    flex: 0 0 auto; background: var(--yu);
+    padding: 6px 0 calc(8px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--yu-deep);
+  }
+  .chips {
+    display: flex; gap: 8px; overflow-x: auto; padding: 4px 12px 8px; scrollbar-width: none;
+    max-width: 720px; margin: 0 auto;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chips button {
+    flex: 0 0 auto; height: 36px; padding: 0 14px; border-radius: 18px;
+    background: var(--shiro); font-size: .88rem; white-space: nowrap;
+    box-shadow: inset 0 0 0 1px var(--yu-deep);
+  }
+  .chips button:active { background: var(--yu-deep); }
+  form { display: flex; gap: 8px; padding: 0 12px; max-width: 720px; margin: 0 auto; }
+  form input {
+    flex: 1 1 auto; min-width: 0; height: 46px; border-radius: 23px; border: 0;
+    padding: 0 18px; font: inherit; font-size: 16px; color: var(--ai); background: var(--shiro);
+    box-shadow: inset 0 0 0 1px var(--yu-deep);
+  }
+  form input::placeholder { color: #8C98A6; }
+  form input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--ai); }
+  form button {
+    flex: 0 0 auto; width: 46px; height: 46px; border-radius: 50%;
+    background: var(--ai); color: var(--shiro); display: grid; place-items: center;
+  }
+  form button:disabled { opacity: .35; }
+  form button svg { width: 20px; height: 20px; }
+  .fine { text-align: center; font-size: .68rem; color: var(--ai-soft); padding-top: 6px; }
+
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+  @media (min-width: 720px) {
+    .welcome .milk { width: 160px; height: 198px; }
+    .welcome h1 { font-size: 1.9rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
 </style>
 </head>
 <body>
 
-<header>
-  <div class="milk-stage">
-    <img class="tail"        src="milk_tail_web_v4.png"        alt="">
-    <img class="body-open"   src="milk_body_web_v4.png"        alt="AIみるくちゃん">
-    <img class="body-closed" src="milk_body_closed_web_v4.png" alt="">
+<header class="bar">
+  <div class="milk" aria-hidden="true">
+    <img class="tail" src="assets/milk_tail_web_v4.png" alt="">
+    <img class="base" src="assets/milk_body_web_v4.png" alt="">
+    <img class="mood think" src="assets/expressions/milk_think.png" alt="">
+    <img class="mood smile" src="assets/expressions/milk_smile.png" alt="">
+    <img class="mood sorry" src="assets/expressions/milk_sorry.png" alt="">
+    <img class="closed" src="assets/milk_body_closed_web_v4.png" alt="">
   </div>
-  <div class="head-text">
-    <h1>AIみるくちゃんに何でも聞いてにゃ</h1>
-    <p class="sub">温泉旅館みたけ 公式AI案内係｜24時間対応<br class="nl"><span class="lang">English・中文・한국어 OK</span></p>
+  <div class="who">
+    <div class="name" data-t="name">AIみるくちゃん</div>
+    <div class="state" id="state" aria-live="polite" data-t="ready">お返事できるのにゃ</div>
   </div>
+  <button class="tool" id="lang" aria-label="Language">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>
+    <span id="langLabel">English</span>
+  </button>
+  <a class="tool" href="tel:0460848344" aria-label="フロントに電話">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>
+    <span data-t="front">フロント</span>
+  </a>
 </header>
 
-<div class="baths" id="baths" aria-live="polite"></div>
-<div class="chat-wrap">
-  <iframe src="https://udify.app/chatbot/bvFGYCLLQLqURrWp" allow="microphone" title="AIみるくちゃんチャット"></iframe>
+<main class="log" id="log" aria-live="polite">
+  <div class="log-inner" id="logInner">
+    <section class="welcome" id="welcome">
+      <div class="milk" aria-hidden="true">
+        <img class="tail" src="assets/milk_tail_web_v4.png" alt="">
+        <img class="base" src="assets/milk_body_web_v4.png" alt="">
+        <img class="mood think" src="assets/expressions/milk_think.png" alt="">
+    <img class="mood smile" src="assets/expressions/milk_smile.png" alt="">
+    <img class="mood sorry" src="assets/expressions/milk_sorry.png" alt="">
+        <img class="closed" src="assets/milk_body_closed_web_v4.png" alt="">
+      </div>
+      <h1 data-t="hello">ようこそ、みたけへ。<br>なんでも聞いてにゃ</h1>
+      <p data-t="helloSub">お風呂やごはん、ボードゲーム選びも。</p>
+      <div id="bathsHome"></div>
+    </section>
+  </div>
+</main>
+
+<div class="dock">
+  <div class="chips" id="chips" role="list"></div>
+  <form id="form" autocomplete="off">
+    <label class="sr" for="q">みるくへの質問</label>
+    <input id="q" type="text" enterkeyhint="send" placeholder="みるくに質問する">
+    <button id="send" type="submit" aria-label="送る" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+    </button>
+  </form>
+  <p class="fine" data-t="fine">AIの答えは間違えることがあります。大事なことはフロントへ（0460-84-8344）</p>
 </div>
 
-<footer>温泉旅館みたけ ☎ 0460-84-8344｜箱根・仙石原</footer>
-
 <script>
-// 貸切風呂の空き表示。読めないときは札ごと隠す（Difyのチャットには影響しない）
-(() => {
-  const URL_ = "https://aimilk-worker.aimilk-worker.workers.dev/baths";
-  const el = document.getElementById("baths");
-  const names = { indoor: "内風呂", outdoor: "露天風呂" };
-  const label = (b) => b === true ? ["busy", "使用中"] : b === false ? ["free", "空いてます"] : ["unk", "確認中"];
-  async function load() {
-    try {
-      const res = await fetch(URL_, { cache: "no-store" });
-      const data = await res.json();
-      if (data.rooms.every((r) => r.busy === null)) { el.classList.remove("on"); return; }
-      const t = new Date(data.checkedAt);
-      const hm = t.getHours() + ":" + String(t.getMinutes()).padStart(2, "0");
-      el.innerHTML = '<span class="ttl">貸切風呂のいま</span>' +
-        data.rooms.map((r) => { const [c, s] = label(r.busy);
-          return `<span class="room ${c}"><span class="dot"></span>${names[r.id] || r.id} <b>${s}</b></span>`; }).join("") +
-        `<span class="time">${hm} 時点</span>`;
-      el.classList.add("on");
-    } catch { el.classList.remove("on"); }
+/* ======================================================================
+   AIみるくちゃん v2（試作）。答えは中継サーバー経由で Gemini が作る。
+   中継サーバー：worker/（Cloudflare Workers）
+   ====================================================================== */
+
+let lang = "ja";
+const UI = {
+  ja: { name:"AIみるくちゃん", ready:"お返事できるのにゃ", thinking:"考えているのにゃ…", front:"フロント",
+        hello:"ようこそ、みたけへ。<br>なんでも聞いてにゃ", helloSub:"お風呂やごはん、ボードゲーム選びも。",
+        placeholder:"みるくに質問する", fine:"AIの答えは間違えることがあります。大事なことはフロントへ（0460-84-8344）", other:"English" },
+  en: { name:"Milk, the AI cat", ready:"Ready to help", thinking:"Thinking…", front:"Call",
+        hello:"Welcome to Mitake.<br>Ask me anything!", helloSub:"Hot springs, meals, the building, and picking a board game.",
+        placeholder:"Ask Milk a question", fine:"AI answers can be wrong. For anything important, call the front desk: 0460-84-8344", other:"日本語" }
+};
+const CHIPS = {
+  ja: [["bath","大浴場は何時まで？"],["kashi","貸切風呂あいてる？"],["game","ボドゲを選んで"],["check","チェックアウトは？"],["cat","看板猫に会える？"],["near","近くの見どころは？"],["park","駐車場はある？"]],
+  en: [["bath","Bath hours?"],["kashi","Is a private bath free?"],["game","Pick a board game for us"],["check","Check-out time?"],["cat","Can I meet the cats?"],["near","What to see nearby?"]]
+};
+
+/* 答えのあとに添える札（カード）。中身が確かな話題だけ。
+   答えの文章そのものは、中継サーバー経由でAI（Gemini）が旅館の知識をもとに作る */
+const CARDS = {
+  bath:  () => fudaBath(),
+  kashi: () => fuda(lang==="ja"?"貸切風呂のいま":"Private baths now", null, bathsPanel(false)),
+  check: () => fuda(lang==="ja"?"チェックイン・アウト":"Check-in / out", lang==="ja"
+            ? [["チェックイン","15:00〜"],["チェックアウト","〜10:00"],["延長","30分ごと 1人1,100円"]]
+            : [["Check-in","from 15:00"],["Check-out","by 10:00"],["Late","¥1,100 / person / 30 min"]]),
+};
+const FAIL = {
+  ja: "ごめんにゃ、いまうまくお返事できないのにゃ…\nフロントのスタッフに聞いてもらえると確実なのにゃ🐾",
+  en: "Sorry, I can't answer right now. The front desk staff will know for sure!"
+};
+
+const $ = (id) => document.getElementById(id);
+const logEl = $("log"), inner = $("logInner"), q = $("q"), send = $("send");
+
+function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+function scrollDown() { logEl.scrollTo({ top: logEl.scrollHeight, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
+
+function renderChips() {
+  const box = $("chips"); box.innerHTML = "";
+  CHIPS[lang].forEach(([key, label]) => {
+    const b = el("button", null, label); b.setAttribute("role", "listitem");
+    b.onclick = () => ask(label, key); box.appendChild(b);
+  });
+}
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-t]").forEach(n => n.innerHTML = UI[lang][n.dataset.t]);
+  q.placeholder = UI[lang].placeholder; $("langLabel").textContent = UI[lang].other;
+  renderChips(); renderBathsHome();
+}
+$("lang").onclick = () => { lang = lang === "ja" ? "en" : "ja"; applyLang(); };
+
+function guess(text) {
+  const t = text.toLowerCase();
+  if (/貸切|かしきり|private/.test(t)) return "kashi";
+  if (/風呂|ふろ|浴場|温泉|湯|bath|onsen/.test(t)) return "bath";
+  if (/ご?はん|食事|夕食|朝食|meal|dinner|breakfast|アレルギー/.test(t)) return "meal";
+  if (/チェック|check|延長/.test(t)) return "check";
+  if (/wi-?fi|ワイファイ|ネット/.test(t)) return "wifi";
+  if (/氷|ice/.test(t)) return "ice";
+  if (/ボドゲ|ボードゲーム|ゲーム|game/.test(t)) return "game";
+  if (/駐車|車|park/.test(t)) return "other";
+  return "unknown";
+}
+
+let busy = false;
+const history = []; // この画面の中だけで覚える会話（どこにも保存しない）
+async function ask(text, key) {
+  if (busy) return; busy = true;
+  $("welcome")?.remove();
+  const g = el("div", "msg guest"); g.appendChild(el("div", "bubble")).textContent = text; inner.appendChild(g);
+  scrollDown();
+
+  // 考え中：考える顔
+  setMood("think"); document.body.classList.add("thinking"); $("state").textContent = UI[lang].thinking;
+  const m = el("div", "msg milk-says");
+  const face = el("div", "face", '<img src="assets/expressions/milk_think.png" alt="">');
+  m.appendChild(face);
+  const bubble = el("div", "bubble", '<span class="typing" aria-label="入力中"><i></i><i></i><i></i></span>');
+  m.appendChild(bubble); inner.appendChild(m); scrollDown();
+
+  history.push({ role: "user", text });
+  let answer = "", mood = null, started = false;
+  const show = () => {
+    // 先頭の表情の合図 [smile] などを取り出して、本文だけを表示する
+    const tag = answer.match(/^\s*\[(smile|sorry|normal)\]\s*/);
+    if (!tag && answer.length < 10 && /^\s*\[/.test(answer)) return; // 合図の途中
+    if (tag) mood = tag[1] === "normal" ? null : tag[1];
+    const body = (tag ? answer.slice(tag[0].length) : answer).replace(/\*\*/g, "");
+    if (!body) return;
+    if (!started) {
+      started = true;
+      document.body.classList.remove("thinking"); $("state").textContent = UI[lang].ready;
+      setMood(mood); face.firstChild.src = mood ? `assets/expressions/milk_${mood}.png` : "assets/milk_body_web_v4.png";
+    }
+    bubble.textContent = body; scrollDown();
+  };
+  try {
+    if (!WORKER_URL) throw new Error("no worker");
+    const res = await fetch(WORKER_URL + "/chat", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: history.slice(-12) }),
+    });
+    if (!res.body || (!res.ok && !(res.headers.get("Content-Type") || "").startsWith("text/plain"))) throw new Error("bad response");
+    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+    for (;;) { const { value, done } = await reader.read(); if (done) break; answer += value; show(); }
+    if (!res.ok && !started) throw new Error("status " + res.status);
+    if (!started) throw new Error("empty");
+  } catch {
+    answer = "[sorry]" + FAIL[lang]; show();
   }
-  load();
-  setInterval(() => { if (document.visibilityState === "visible") load(); }, 60000);
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") load(); });
-})();
+  history.push({ role: "milk", text: bubble.textContent });
+
+  const k = key || guess(text);
+  if (CARDS[k]) inner.appendChild(CARDS[k]());
+  else if (mood === "sorry") inner.appendChild(fudaCall());
+  scrollDown();
+  setTimeout(() => setMood(null), 2500); // 少ししたら普段の顔に戻る
+  busy = false;
+}
+function setMood(mood) {
+  if (mood) document.body.dataset.mood = mood; else delete document.body.dataset.mood;
+}
+
+/* ===== 貸切風呂のいま
+   中継サーバー（Cloudflare Workers）が SwitchBot のロビーのランプを読み、
+   点灯＝使用中／消灯＝空き を返す。WORKER_URL が空のあいだは仮のデータを表示する。 ===== */
+const WORKER_URL = "https://aimilk-worker.aimilk-worker.workers.dev";
+const BATH = {
+  checkedAt: new Date(),
+  mock: !WORKER_URL,
+  rooms: [
+    { id:"indoor",  ja:"貸切 内風呂",   en:"Private indoor bath",   busy: WORKER_URL ? null : false },
+    { id:"outdoor", ja:"貸切 露天風呂", en:"Private open-air bath", busy: WORKER_URL ? null : true  },
+  ]
+};
+// 確認用：URLに ?baths=busy,free や ?baths=unknown を付けると表示を切り替えられる
+const BATH_OVERRIDE = new URLSearchParams(location.search).get("baths");
+if (BATH_OVERRIDE) {
+  const v = BATH_OVERRIDE.split(",");
+  BATH.rooms.forEach((r, i) => r.busy = v[0] === "unknown" ? null : (v[i] || v[0]) === "busy");
+}
+async function loadBaths() {
+  if (!WORKER_URL || BATH_OVERRIDE) return;
+  try {
+    const res = await fetch(WORKER_URL + "/baths", { cache: "no-store" });
+    const data = await res.json();
+    BATH.rooms.forEach(r => { const d = data.rooms.find(x => x.id === r.id); r.busy = d ? d.busy : null; });
+    BATH.checkedAt = new Date(data.checkedAt);
+  } catch {
+    BATH.rooms.forEach(r => r.busy = null); // 読めないときは「確認できません」
+  }
+  renderBathsHome();
+}
+// 画面を開いている間は1分ごとに更新（中継サーバー側も1分ためているので呼びすぎない）
+setInterval(() => { if (document.visibilityState === "visible") loadBaths(); }, 60000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") loadBaths(); });
+function bathsPanel(withTitle) {
+  const box = el("div", "baths");
+  const t = BATH.checkedAt; const hm = `${t.getHours()}:${String(t.getMinutes()).padStart(2,"0")}`;
+  const when = BATH.mock && !BATH_OVERRIDE ? (lang==="ja" ? "仮の表示" : "sample") : `${hm}${lang==="ja" ? " 時点" : ""}`;
+  if (withTitle) box.appendChild(el("h2", null, `${lang==="ja"?"貸切風呂のいま":"Private baths now"}<small>${when}</small>`));
+  const ja = lang === "ja";
+  box.appendChild(el("ul", null, BATH.rooms.map(r => {
+    const cls = r.busy === null ? "unknown" : r.busy ? "busy" : "free";
+    const st = r.busy === null ? (ja ? "いまは確認できません" : "Status unavailable")
+             : r.busy ? (ja ? "使用中" : "In use") : (ja ? "空いてます" : "Available");
+    return `<li class="${cls}"><span class="lamp" aria-hidden="true"></span><span class="name">${ja ? r.ja : r.en}</span><span class="st">${st}</span></li>`;
+  }).join("")));
+  return box;
+}
+function renderBathsHome() { const h = $("bathsHome"); if (h) { h.innerHTML = ""; h.appendChild(bathsPanel(true)); } }
+function kashiText(l) {
+  const free = BATH.rooms.filter(r => r.busy === false), ja = l === "ja";
+  if (BATH.rooms.every(r => r.busy === null))
+    return ja ? "ごめんにゃ、いまは貸切風呂の様子が確認できないのにゃ…\n直接見に行くか、フロントに聞いてみてにゃ。" : "Sorry, I can't check the private baths right now. Please take a look or ask the front desk.";
+  if (free.length === 0)
+    return ja ? "いまは2つとも使用中なのにゃ。\n少し時間をおいて、また聞いてにゃ🐾" : "Both private baths are in use right now. Please check again a little later.";
+  const names = free.map(r => ja ? r.ja : r.en).join(ja ? "と" : " and ");
+  return ja ? `いま「${names}」が空いてるのにゃ！\n予約はいらないから、入ったら内鍵をかけてにゃ🐾` : `${names} ${free.length > 1 ? "are" : "is"} free now! No booking needed — just lock the door from inside.`;
+}
+function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+/* ===== 札（カード） ===== */
+function fuda(title, rows, extra) {
+  const f = el("div", "fuda");
+  f.appendChild(el("h2", null, title));
+  if (rows) f.appendChild(el("dl", null, rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")));
+  if (extra) f.appendChild(extra);
+  return f;
+}
+function fudaBath() {
+  const now = new Date(); const h = now.getHours() + now.getMinutes() / 60;
+  const open = !(h >= 9 && h < 11);
+  const wrap = el("div");
+  wrap.innerHTML = `
+    <div class="clock" role="img" aria-label="${lang==="ja"?"24時間のうち、9時から11時だけお掃除":"Open all day except 9 to 11"}">
+      <div class="track"><div class="gap"></div><div class="now" style="left:calc(${h} / 24 * 100% - 1px)"></div></div>
+      <div class="ticks"><span>0</span><span>6</span><span>9</span><span>11</span><span>18</span><span>24</span></div>
+    </div>`;
+  // 目盛りを実際の時刻の位置に合わせる
+  wrap.querySelector(".ticks").style.cssText = "position:relative;height:1.2em;display:block";
+  wrap.querySelectorAll(".ticks span").forEach(s => { s.style.cssText = `position:absolute;left:${(+s.textContent)/24*100}%;transform:translateX(-50%)`; });
+  const rows = lang === "ja"
+    ? [["いま", open ? "入れます" : "お掃除中（11:00から）"],["大浴場","男女別・24時間"],["お掃除","毎朝 9:00〜11:00"],["貸切風呂","2か所・予約不要・無料"]]
+    : [["Now", open ? "Open" : "Cleaning (opens 11:00)"],["Large baths","Men / women, 24 h"],["Cleaning","Daily 9:00–11:00"],["Private baths","2, free, no booking"]];
+  const f = fuda(lang==="ja"?"お風呂の時間":"Bath hours", null, wrap);
+  f.appendChild(el("dl", null, rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")));
+  f.appendChild(el("p", "note", lang==="ja"?"にごり湯（源泉かけ流し・pH2.0）。赤い線がいまの時刻です。":"Milky natural hot spring, pH 2.0. The red line marks the current time."));
+  f.appendChild(bathsPanel(true));
+  return f;
+}
+function fudaCall() {
+  const f = fuda(lang==="ja"?"フロントに聞く":"Ask the front desk", null);
+  f.appendChild(el("div", "actions", `<a class="call" href="tel:0460848344">${lang==="ja"?"電話する":"Call"} 0460-84-8344</a>`));
+  return f;
+}
+/* ===== 入力欄 ===== */
+q.addEventListener("input", () => send.disabled = !q.value.trim());
+$("form").addEventListener("submit", (e) => {
+  e.preventDefault(); const t = q.value.trim(); if (!t) return;
+  q.value = ""; send.disabled = true; ask(t);
+});
+
+applyLang();
+loadBaths();
+// 確認用：URLの末尾に #bath などを付けると、その質問をした状態で開く
+if (location.hash) { const k = location.hash.slice(1); const c = CHIPS.ja.find(x => x[0] === k); if (c) ask(c[1], k); else if (k === "unknown") ask("近くにコンビニはある？", "unknown"); }
 </script>
 </body>
 </html>
