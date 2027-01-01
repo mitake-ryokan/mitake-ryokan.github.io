@@ -41,6 +41,46 @@
   .again a, .backlink a { color: #b0894a; }
   .backlink { margin-top: 26px; font-size: .82rem; }
   footer { margin-top: 30px; font-size: .7rem; color: #a89a80; }
+
+  /* ---- ため演出（みくじ筒 → 棒 → 結果発表） ---- */
+  .draw-btn:disabled { opacity: .55; cursor: default; }
+  .cat.fidget { animation: fidget .28s ease-in-out infinite; }
+  @keyframes fidget { 0%,100%{transform:rotate(-3deg);} 50%{transform:rotate(3deg);} }
+  .stage { display: none; position: relative; height: 190px; width: 160px; margin: 44px auto 0; }
+  .stage.on { display: block; }
+  .tube {
+    position: absolute; left: 50%; bottom: 0; width: 78px; height: 130px; margin-left: -39px;
+    background: linear-gradient(90deg, #a6331c, #d64528 35%, #e0593c 50%, #d64528 65%, #a6331c);
+    border-radius: 10px 10px 14px 14px; box-shadow: 0 6px 0 #7e2614;
+    transform-origin: 50% 90%; z-index: 2;
+  }
+  .tube::before { /* 筒の上ぶた */
+    content: ""; position: absolute; top: -8px; left: -4px; right: -4px; height: 14px;
+    background: #7e2614; border-radius: 8px;
+  }
+  .tube span {
+    position: absolute; top: 28px; left: 50%; transform: translateX(-50%);
+    writing-mode: vertical-rl; background: #fffaf0; color: #a6331c; font-weight: bold;
+    font-size: 1.05rem; padding: 8px 4px; border-radius: 4px; letter-spacing: .15em;
+  }
+  .tube.shake { animation: shake .16s linear infinite; }
+  @keyframes shake { 0%{transform:rotate(-14deg) translateY(0);} 50%{transform:rotate(14deg) translateY(-6px);} 100%{transform:rotate(-14deg) translateY(0);} }
+  .stick {
+    position: absolute; left: 50%; bottom: 100px; width: 14px; height: 80px; margin-left: -7px;
+    background: #f1dcaa; border-radius: 3px; box-shadow: inset -2px 0 0 #d9bd7f;
+    transform: translateY(40px); opacity: 0; z-index: 1;
+  }
+  .stick::after { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 14px; background: #d64528; border-radius: 3px 3px 0 0; }
+  .stick.pop { animation: pop .5s cubic-bezier(.2,1.6,.4,1) forwards; }
+  @keyframes pop { from{transform:translateY(40px); opacity:1;} to{transform:translateY(-34px) rotate(8deg); opacity:1;} }
+  .say { min-height: 1.6em; margin-top: 12px; font-size: 1.15rem; font-weight: bold; color: #a6331c; letter-spacing: .08em; }
+  .say.big { font-size: 1.5rem; animation: bounce .4s ease-out; }
+  @keyframes bounce { 0%{transform:scale(.6);} 70%{transform:scale(1.15);} 100%{transform:scale(1);} }
+  .fortune.stamp { animation: stamp .45s cubic-bezier(.2,1.4,.5,1) both; }
+  @keyframes stamp { 0%{transform:scale(2.6) rotate(-12deg); opacity:0;} 60%{opacity:1;} 100%{transform:scale(1) rotate(0); opacity:1;} }
+  .paw { position: fixed; top: -40px; font-size: 1.6rem; pointer-events: none; animation: fall linear forwards; z-index: 10; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .tube.shake, .cat.fidget { animation: none; } }
 </style>
 </head>
 <body>
@@ -49,14 +89,20 @@
   <h1>にゃんみくじ 🐾</h1>
   <p class="sub">温泉旅館みたけ AI案内係「みるく」より</p>
 
-  <button class="draw-btn" onclick="drawOmikuji()">みくじを引くのにゃ！</button>
+  <button class="draw-btn" id="drawBtn" onclick="drawOmikuji()">みくじを引くのにゃ！</button>
+
+  <div class="stage" id="stage">
+    <div class="stick" id="stick"></div>
+    <div class="tube" id="tube"><span>みくじ</span></div>
+  </div>
+  <div class="say" id="say"></div>
 
   <div class="result" id="result">
     <div class="fortune" id="fortune"></div>
     <div class="fortune-msg" id="fortuneMsg"></div>
     <div class="row"><div class="label">🎲 今日のラッキーボードゲーム</div><div class="val" id="game"></div></div>
     <div class="row"><div class="label">♨ 箱根・みたけの豆知識</div><div class="val" id="trivia"></div></div>
-    <div class="again">👆 もう一回引けるのにゃ！</div>
+    <div class="again">👆 上のボタンで、もう一回引けるのにゃ！</div>
   </div>
 
   <p class="backlink">みるくとお話したいときは <a href="index.html">AIみるくちゃんチャットへ →</a></p>
@@ -101,7 +147,7 @@
     "箱根寄木細工は、木を組み合わせて模様を作る伝統工芸なのにゃ🐾",
     "金時山は童話「金太郎」の舞台なのにゃ。山頂から富士山が見えるにゃ！",
     "みたけには本物の看板猫がいるのにゃ🐾 みるくの仲間たちにゃ！",
-    "みたけのボードゲームは日本一の645種類以上なのにゃ、すごいにゃ😺",
+    "みたけのボードゲームは日本一の654種類以上なのにゃ、すごいにゃ😺",
     "箱根関所は江戸時代の「入り鉄砲に出女」を見張った場所なのにゃ🐾",
     "大涌谷は約3000年前の水蒸気爆発でできた噴煙地なのにゃ！",
     "芦ノ湖のほとりの箱根神社は、湖に立つ鳥居が人気なのにゃ⛩️",
@@ -112,14 +158,71 @@
     "仙石原の「湯立獅子舞」は国の無形民俗文化財なのにゃ😺"
   ];
   function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
-  function drawOmikuji(){
+  const $ = (id) => document.getElementById(id);
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const quick = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let busy = false;
+
+  async function drawOmikuji(){
+    if (busy) return;
+    busy = true;
+    const btn = $("drawBtn"), r = $("result"), cat = document.querySelector(".cat");
     const f = pick(fortunes);
-    document.getElementById("fortune").textContent   = f[0];
-    document.getElementById("fortuneMsg").textContent = f[1];
-    document.getElementById("game").textContent   = pick(games);
-    document.getElementById("trivia").textContent = pick(trivia);
-    const r = document.getElementById("result");
-    r.classList.remove("show"); void r.offsetWidth; r.classList.add("show");
+    btn.disabled = true;
+    r.classList.remove("show");
+    $("fortune").classList.remove("stamp");
+
+    // ① シャカシャカ…（筒をふる）
+    $("stage").classList.add("on");
+    $("stick").classList.remove("pop");
+    $("tube").classList.add("shake");
+    cat.classList.add("fidget");
+    const say = $("say");
+    say.className = "say"; say.textContent = "シャカシャカ…";
+    await wait(quick ? 300 : 900);
+    say.textContent = "むむむ…なにが出るかにゃ…";
+    await wait(quick ? 300 : 900);
+
+    // ② 棒がぴょこっ
+    $("tube").classList.remove("shake");
+    $("stick").classList.add("pop");
+    cat.classList.remove("fidget");
+    await wait(quick ? 200 : 550);
+    say.textContent = "でたにゃ！"; say.classList.add("big");
+    await wait(quick ? 200 : 700);
+
+    // ③ 結果発表（はんこのようにドン）
+    $("stage").classList.remove("on");
+    $("fortune").textContent   = f[0];
+    $("fortuneMsg").textContent = f[1];
+    $("game").textContent   = pick(games);
+    $("trivia").textContent = pick(trivia);
+    void r.offsetWidth;
+    r.classList.add("show");
+    $("fortune").classList.add("stamp");
+    if (navigator.vibrate) navigator.vibrate(40);
+    if (f[0] === "大吉" || f[0] === "中吉") paws(f[0] === "大吉" ? 26 : 12);
+    say.textContent = "";
+    r.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+    btn.textContent = "もう一回引くのにゃ！";
+    btn.disabled = false;
+    busy = false;
+  }
+
+  // 肉球がふる（大吉・中吉）
+  function paws(n){
+    if (quick) return;
+    for (let i = 0; i < n; i++) {
+      const p = document.createElement("div");
+      p.className = "paw";
+      p.textContent = Math.random() < .7 ? "🐾" : "🌸";
+      p.style.left = Math.random() * 100 + "vw";
+      p.style.animationDuration = 2 + Math.random() * 2 + "s";
+      p.style.animationDelay = Math.random() * .6 + "s";
+      document.body.appendChild(p);
+      setTimeout(() => p.remove(), 5000);
+    }
   }
 </script>
 </body>
