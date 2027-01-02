@@ -81,12 +81,35 @@
   .paw { position: fixed; top: -40px; font-size: 1.6rem; pointer-events: none; animation: fall linear forwards; z-index: 10; }
   @keyframes fall { to { transform: translateY(110vh) rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .tube.shake, .cat.fidget { animation: none; } }
+
+  /* ---- お正月版（1月1日〜7日だけ。?ny=1 で試せる） ---- */
+  .ny-only { display: none; }
+  body.newyear { background: radial-gradient(circle at 50% 0%, #fff3e6 0%, #fde9d9 55%, #f8dccb 100%); }
+  body.newyear .ny-only { display: block; }
+  body.newyear::before { /* 上の紅白の帯 */
+    content: ""; position: fixed; top: 0; left: 0; right: 0; height: 8px; z-index: 5;
+    background: repeating-linear-gradient(90deg, #c8102e 0 24px, #fff 24px 48px);
+  }
+  .ny-deco { position: absolute; top: 14px; font-size: 2.6rem; line-height: 1; }
+  .ny-deco.l { left: 10px; } .ny-deco.r { right: 10px; transform: scaleX(-1); }
+  .ny-greet { font-size: .95rem; font-weight: bold; color: #b8860b; letter-spacing: .35em; margin-top: 6px; }
+  body.newyear h1 { color: #a01c1c; }
+  body.newyear .draw-btn { background: linear-gradient(#e0483a, #c8102e); box-shadow: 0 4px 0 #8a0b1f; }
+  body.newyear .tube { background: linear-gradient(90deg, #8a0b1f, #c8102e 35%, #e33a3a 50%, #c8102e 65%, #8a0b1f); box-shadow: 0 6px 0 #5e0715; }
+  body.newyear .tube::before { background: #d4a017; }
+  body.newyear .tube span { background: #fff8e1; color: #a01c1c; border: 2px solid #d4a017; }
+  body.newyear .result { border-color: #d4a017; box-shadow: 0 0 0 4px #fff, 0 0 0 6px #c8102e; }
+  body.newyear .fortune { color: #c8102e; text-shadow: 0 2px 0 #f4d27a; }
+  body.newyear .row { background: #fff4e0; }
 </style>
 </head>
 <body>
+  <div class="ny-only ny-deco l" aria-hidden="true">🎍</div>
+  <div class="ny-only ny-deco r" aria-hidden="true">🎍</div>
 
   <img class="cat" src="milk_body_web_v4.png" alt="AIみるくちゃん">
-  <h1>にゃんみくじ 🐾</h1>
+  <p class="ny-only ny-greet">謹賀新年</p>
+  <h1 id="title">にゃんみくじ 🐾</h1>
   <p class="sub">温泉旅館みたけ AI案内係「みるく」より</p>
 
   <button class="draw-btn" id="drawBtn" onclick="drawOmikuji()">みくじを引くのにゃ！</button>
@@ -163,6 +186,26 @@
   const quick = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let busy = false;
 
+  // お正月版：日本時間の1月1日〜7日（松の内）だけ。?ny=1 で試し見
+  const jst = new Date(Date.now() + 9 * 3600000);
+  const newYear = (jst.getUTCMonth() === 0 && jst.getUTCDate() <= 7) || /[?&]ny=1/.test(location.search);
+  if (newYear) {
+    document.body.classList.add("newyear");
+    document.title = "初にゃんみくじ｜AIみるくちゃん・温泉旅館みたけ";
+    $("title").textContent = "初にゃんみくじ 🎍";
+    $("drawBtn").textContent = "初みくじを引くのにゃ！";
+    document.querySelector(".tube span").textContent = "初みくじ";
+    // 今年の運勢らしい言葉に
+    fortunes.splice(0, fortunes.length,
+      ["大吉", "今年はさいっこうの一年になりそうなのにゃ！なんでもうまくいく予感にゃ🐾"],
+      ["中吉", "いいこと、たくさん待ってる一年なのにゃ😺 ごきげんな年にゃ！"],
+      ["小吉", "ちいさな幸せがいくつも届く一年なのにゃ🐾"],
+      ["末吉", "春から夏へ、じわじわ運気が上がっていく年なのにゃ！焦らずいくにゃ😺"],
+      ["吉",   "おだやかで心地よい一年になりそうなのにゃ🐾"],
+      ["凶",   "ちょっぴり気をつける年にゃ…でも温泉に入ればぜんぶ流せるのにゃ🐾"],
+      ["大凶", "一年のはじめに一番下なら、あとは上がるだけなのにゃ！お風呂でリセットにゃ😺"]);
+  }
+
   async function drawOmikuji(){
     if (busy) return;
     busy = true;
@@ -216,7 +259,7 @@
     for (let i = 0; i < n; i++) {
       const p = document.createElement("div");
       p.className = "paw";
-      p.textContent = Math.random() < .7 ? "🐾" : "🌸";
+      p.textContent = newYear ? pick(["🐾", "🎍", "✨", "🌸"]) : (Math.random() < .7 ? "🐾" : "🌸");
       p.style.left = Math.random() * 100 + "vw";
       p.style.animationDuration = 2 + Math.random() * 2 + "s";
       p.style.animationDelay = Math.random() * .6 + "s";
